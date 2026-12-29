@@ -189,7 +189,7 @@ public static class ThreadviaData {
         else Process.Start(new ProcessStartInfo(target){UseShellExecute=true});
     }
     internal static void Package(string target,IEnumerable<string> paths){
-        if(File.Exists(target))throw new IOException("已存在同名压缩包，请换一个文件名。");
+        if(File.Exists(target))throw new IOException(UiLanguage.Text("已存在同名压缩包，请换一个文件名。", "A ZIP file with this name already exists. Choose a different name."));
         var done=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var stream=new FileStream(target,FileMode.CreateNew,FileAccess.Write);
         try{
@@ -223,7 +223,7 @@ public static class ThreadviaData {
             var id=Field(d,"id");var q=Field(d,"q");
             if(op=="bundle"){
                 var paths=((System.Collections.IEnumerable)d["paths"]).Cast<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-                if(paths.Count==0||paths.Any(x=>!lib.paths.ContainsKey(x)||!File.Exists(x)))throw new IOException("有文件无法找到，请刷新并确认收集箱。");
+                if(paths.Count==0||paths.Any(x=>!lib.paths.ContainsKey(x)||!File.Exists(x)))throw new IOException(UiLanguage.Text("有文件无法找到，请刷新并确认收集箱。", "A file is missing. Refresh and check the selected files."));
                 string path=Field(d,"output");
                 Package(path,paths);
                 return Json(new { @event="packed",name=Path.GetFileName(path),count=paths.Count });
@@ -231,9 +231,9 @@ public static class ThreadviaData {
             if(op=="search")return Json(new { @event="found", seq=Field(d,"seq"),q=q, data=Search(lib,q,Field(d,"inside")=="True")});
             if(op=="open"||op=="reveal"){
                 int idx;
-                if(!lib.paths.TryGetValue(Field(d,"path"),out idx))throw new Exception("请先刷新文件列表。");
+                if(!lib.paths.TryGetValue(Field(d,"path"),out idx))throw new Exception(UiLanguage.Text("请先刷新文件列表。", "Refresh the file list first."));
                 var f=lib.files[idx];
-                if(!File.Exists(f.path))throw new Exception("文件已移动或不在本机。可从原对话找线索。");
+                if(!File.Exists(f.path))throw new Exception(UiLanguage.Text("文件已移动或不在本机。可从原对话找线索。", "File not found. Check the linked conversation for its original location."));
                 Launch(f.path,viewable.Contains(f.ext)?op:"reveal");return null;
             }
             if(!lib.messages.ContainsKey(id))return null;
@@ -247,11 +247,11 @@ public static class ThreadviaData {
             }
             if(op=="folder"){
                 var topic=lib.topics.First(t=>t.id==id);var dir=topic.cwd;
-                if(!Directory.Exists(dir))throw new Exception("原工作目录已移动或当前不可用。");
+                if(!Directory.Exists(dir))throw new Exception(UiLanguage.Text("原工作目录已移动或当前不可用。", "The original working folder is unavailable."));
                 Launch(dir,op);return null;
             }
         }catch(Exception ex){
-            string note=op=="ready"||op=="refresh"?"无法读取本机对话索引。打开一次 Codex，再按刷新。":ex.Message;
+            string note=op=="ready"||op=="refresh"?UiLanguage.Text("无法读取本机对话索引。打开一次 Codex，再按刷新。", "Couldn't read local conversations. Open Codex, then refresh."):ex.Message;
             return Json(new { @event="error",op=op,note=note});
         }
         return null;

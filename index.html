@@ -13,25 +13,198 @@
 @media(max-width:960px){:root{--side:70px;--pad:18px}aside{padding:0 9px 14px}.sideitem{justify-content:center}.sideitem span,.sideitem small,.keylabel,.brand div,.headnote{display:none}.brand{justify-content:center;padding:0}.proj{margin-top:20px;border-top:1px solid var(--line);padding-top:15px}.sideitem .dot{display:block}.dropcue{font-size:11px}.hero .story{max-width:66%}.story h1{font-size:24px}#controls button{width:34px}.sectionHead h2{font-size:16px}.name{font-size:13px}.hero .actions{gap:7px}}
 @media(max-height:700px){#shell{grid-template-rows:60px 1fr}.brand{height:60px;margin-bottom:9px}.hero{min-height:205px;height:218px}.hero h1{font-size:24px;margin:10px 0}.story .actions{margin-top:17px}.columns{margin-top:17px}.stripe{margin-top:11px}.sectionHead{margin-bottom:4px}.item{padding-block:9px}.headnote{margin-top:14px}.sideitem{height:38px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#locale{position:relative;display:flex;align-items:center;gap:7px;padding:7px 8px;color:#bdbbce;font-size:13px;white-space:nowrap;border-radius:8px;-webkit-app-region:no-drag;app-region:no-drag}
+#locale:hover,#locale:focus-within{background:#ffffff0c;color:white}
+#locale:focus-within{outline:1px solid var(--a)}
+#locale select{position:absolute;inset:0;opacity:0;width:100%;height:100%;font:inherit;cursor:pointer}
+#locale option{background:#20212b;color:#eeeef5}
+#locale .caret{transform:rotate(90deg)}
+html:lang(en) .kicker{letter-spacing:0}
+html:lang(en) .story .meta{white-space:nowrap}
+html:lang(en) .item .desc{letter-spacing:0}
+html:lang(en) .sideitem{gap:10px}
+html:lang(en) .bottom .sideitem{padding-inline:8px}
+@media(max-width:1150px){#locale{gap:5px}#top{gap:6px}.hero .btn{padding-inline:12px}.keylabel{font-size:11px}html:lang(en) .story .actions{gap:6px}}
+@media(max-width:960px){#locale{padding-inline:4px}.hero .btn{padding-inline:10px}.searchbox{min-width:255px}.filters{flex-wrap:wrap}}
 </style></head>
 <body>
 <div id="shell">
 <aside><div class="brand"><svg width="39" height="39" viewBox="0 0 44 44"><defs><linearGradient x1="0" x2="1" y1="1" y2="0" id="brand"><stop stop-color="#88c3ff"/><stop offset=".5" stop-color="#a891fa"/><stop offset="1" stop-color="#f2d6ff"/></linearGradient></defs><g fill="none" stroke="url(#brand)" stroke-width="3.3" transform="rotate(-33 22 22)"><circle cx="22" cy="22" r="14.1"/><ellipse cx="22" cy="22" rx="21" ry="7.4" stroke-width="2.3"/></g><circle cx="35.5" cy="8" r="3.4" fill="#f7e7ff"/></svg><div><b>Threadvia</b></div></div>
-<div id="nav"></div><div class="headnote">常用工作区</div><div class="proj" id="projects"></div><div class="bottom" id="bottom"></div></aside>
-<div id="top"><div class="searchbox"><span id="glass"></span><input id="q" autocomplete="off" spellcheck="false" placeholder="搜对话、文件，或记得的那句话" aria-label="全局搜索"><button id="clearQ" data-act="clear" title="清除搜索"></button><kbd id="key">Ctrl K</kbd></div><div class="spacer"></div><div id="topaction"></div><div id="controls"></div></div>
+<div id="nav"></div><div class="headnote"></div><div class="proj" id="projects"></div><div class="bottom" id="bottom"></div></aside>
+<div id="top"><div class="searchbox"><span id="glass"></span><input id="q" autocomplete="off" spellcheck="false"><button id="clearQ" data-act="clear"></button><kbd id="key">Ctrl K</kbd></div><div class="spacer"></div><label id="locale"><span id="globe"></span><span id="languageName"></span><span class="caret"></span><select id="language" aria-label="Language"></select></label><div id="topaction"></div><div id="controls"></div></div>
 <main id="main"><div id="body"></div></main></div>
 <div id="veil"><div id="drawer"></div></div><div id="drop"></div><div id="toast"></div>
 <script>
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const language = window.threadviaLanguage || {mode:'auto',system:navigator.language.startsWith('zh')?'zh':'en'};
+let english = (language.mode==='auto' ? language.system : language.mode)==='en';
+const labels = {
+  '跟随系统': 'Use Windows language',
+  '语言': 'Language',
+  '常用工作区': 'Workspaces',
+  '搜索对话和文件': 'Search threads and files',
+  '全局搜索': 'Search',
+  '清除搜索': 'Clear search',
+  '从收集箱移除': 'Remove from basket',
+  '加入收集箱': 'Add to basket',
+  '取消星标': 'Unstar',
+  '加入星标': 'Star',
+  '文稿': 'Documents',
+  '表格': 'Sheets',
+  '媒体': 'Media',
+  '压缩包与模型': 'Archives & models',
+  '代码与其他': 'Code & other',
+  '自由工作区': 'General',
+  '未分组': 'Ungrouped',
+  '未命名会话': 'Untitled thread',
+  '目录': 'Folder',
+  '附件': 'Attachment',
+  '工作台': 'Home',
+  '对话时间线': 'Timeline',
+  '文件库': 'Files',
+  '星标': 'Starred',
+  '收集箱': 'Basket',
+  '使用与快捷键': 'Help & shortcuts',
+  '快捷键不可用': 'Shortcut unavailable',
+  '已归档': 'Archived',
+  '回到 Codex 对话': 'Open in Codex',
+  '原路径不可用': 'File unavailable',
+  '匹配来自关联对话': 'Found in a linked thread',
+  '在文件夹中显示': 'Show in folder',
+  '打开文件或定位源代码': 'Open file or show source in folder',
+  '查看全部': 'See all',
+  '固定工作': 'Pinned',
+  '接着上次': 'Continue',
+  '继续对话': 'Open in Codex',
+  '查看记录': 'View thread',
+  '上一条': 'Previous thread',
+  '下一条': 'Next thread',
+  '还没有读到对话': 'No threads yet',
+  '在本机 Codex 完成一次对话后刷新。': 'Start a conversation in Codex on this PC, then refresh.',
+  '拖入文件，找回原对话': 'Drop a file to find its thread',
+  '最近对话': 'Recent threads',
+  '暂无其他对话': 'No other threads',
+  '归档记录可在时间线里查看': 'See the timeline for archived threads.',
+  '最近文件': 'Recent files',
+  '还未关联文件': 'No linked files',
+  '从对话里的本地链接和交付目录查找。': 'Files linked in threads or saved in output folders appear here.',
+  '全部': 'All',
+  '对话': 'Threads',
+  '文件': 'Files',
+  '在本机读取关联的 Word、Excel、PPT 和文本内容': 'Search linked Office and text files on this PC',
+  '同时查文件正文': 'Search file contents',
+  '文件溯源': 'File details',
+  '搜索结果': 'Search results',
+  '正在本机检索…': 'Searching…',
+  '按文件名检索，重名文件请核对路径。': 'Matches use the filename. Check the path if you see duplicates.',
+  '没有找到匹配项': 'No results',
+  '试试更短的词，或用空格分开两个线索。': 'Try a shorter phrase or separate keywords with spaces.',
+  '未归档': 'Active',
+  '关联文件': 'Linked files',
+  '暂无记录': 'No threads',
+  '可以换一个分组查看。': 'Try another filter.',
+  '全部可用': 'Available',
+  '已失联': 'Missing',
+  '该分类还没有文件': 'No files in this category',
+  '可尝试其他分类。': 'Try another category.',
+  '收集箱为空': 'Your basket is empty',
+  '点文件旁的 ＋，将不同对话里的文件打成一个 ZIP。': 'Click + next to a file to bundle files from different threads into one ZIP.',
+  '打包中…': 'Exporting…',
+  '导出 ZIP': 'Export ZIP',
+  '清空选择': 'Clear selection',
+  '只导出所选文件的当前版本，重名文件自动编号。退出后清空选择。': 'The ZIP includes only the current files. Duplicate names get numbered. Your selection clears when you quit.',
+  '还没有星标': 'Nothing starred yet',
+  '点对话或文件旁的星标，之后随时回到这里。': 'Star a thread or file to keep it here.',
+  '关闭': 'Close',
+  '工作目录': 'Working folder',
+  '以下是之前的记录。请先核对进度，以我这次的要求为准。': 'Check the current state before continuing. My new instructions take priority over the excerpts below.',
+  '最初目标': 'Original request',
+  '后来补充的要求': 'Follow-up requests',
+  '上次回复摘录': 'Last reply',
+  '关联的本地文件': 'Local files',
+  '这次需要继续做的事': 'Next steps',
+  '对话摘录': 'Messages',
+  '续办便笺': 'Handoff note',
+  '对话详情': 'Thread details',
+  '编辑本地标题': 'Edit display name',
+  '取消首页固定': 'Unpin from home',
+  '固定到首页': 'Pin to home',
+  '输入标题或留空恢复默认': 'Leave blank to restore the original title',
+  '保存标题': 'Save',
+  '取消': 'Cancel',
+  '全部可用文件加入收集箱': 'Add all available files to basket',
+  '没有关联到本地文件': 'No linked files',
+  '仍可打开原工作目录。': 'You can still open the working folder.',
+  '读取记录…': 'Loading messages…',
+  '可直接编辑这份便笺。复制前请检查个人信息和文件路径。': 'Edit the note before copying it. Check for personal details and file paths.',
+  '复制便笺': 'Copy note',
+  '查看最近记录': 'Show recent messages',
+  '标题或文件名匹配': 'The title or filename matched',
+  '无可用消息摘录': 'No messages to preview',
+  '继续对话可在 Codex 中查看详情。': 'Open the thread in Codex to see the full conversation.',
+  '我': 'You',
+  '加载更早记录': 'Load earlier messages',
+  '复制对话链接': 'Copy thread link',
+  '上次修改': 'Modified',
+  '关联对话': 'Linked threads',
+  '文件路径来自对话和交付目录。若文件被覆盖，打开的是当前版本。': 'Links come from messages and output folders. Opening a file shows its current version.',
+  '定位文件': 'Locate file',
+  '打开文件': 'Open file',
+  '所在目录': 'Show in folder',
+  '复制路径': 'Copy path',
+  '关于与快捷键': 'About & shortcuts',
+  '快捷键': 'Shortcuts',
+  '呼出并搜索': 'Show Threadvia',
+  '当前未注册': 'Unavailable',
+  '选择结果': 'Select a result',
+  '查看详情': 'View details',
+  '刷新索引': 'Refresh',
+  '返回或收起至托盘': 'Go back or hide in tray',
+  '文件检索': 'File search',
+  '拖放只按文件名查找。开启“同时查文件正文”后，还会读取不超过 24 MiB 的 DOCX、XLSX、PPTX、TXT、MD、CSV 和 TSV 文件。': 'Dropping a file searches by name. Turn on “Search file contents” to include DOCX, XLSX, PPTX, TXT, MD, CSV and TSV files up to 24 MiB.',
+  '本地数据': 'Local data',
+  'Threadvia 只读访问本机 Codex 记录。星标、固定项和自定义标题仅在本机保存。关闭窗口后可从托盘退出。': 'Threadvia reads Codex history without changing it. Stars, pins and custom titles stay on this PC. Close the window to hide it or quit from the tray.',
+  '退出 Threadvia': 'Quit Threadvia',
+  '知道了': 'Done',
+  '已复制': 'Copied',
+  '已加入星标': 'Starred',
+  '已移除星标': 'Unstarred',
+  '已固定到工作台首位': 'Pinned to home',
+  '已取消固定': 'Unpinned',
+  '已复制 Codex 对话链接': 'Thread link copied',
+  '已复制文件路径': 'File path copied',
+  '已复制，粘贴到新对话即可续办': 'Note copied. Paste it into a new thread.',
+  '已更新本机记录': 'History refreshed',
+  '复制未成功，请重试': 'Could not copy. Try again.',
+  '暂时无法加载': 'Could not load history',
+  '请打开 Codex 并刷新': 'Open Codex, then refresh.',
+  '当前操作无法完成': 'Could not complete this action.',
+  '最小化': 'Minimize',
+  '切换最大化': 'Maximize or restore',
+  '收至系统托盘': 'Hide in system tray',
+  '刷新本机记录': 'Refresh history',
+  '松开，找回这个文件的原对话': 'Drop to find linked threads',
+  '只搜索文件名，不会复制文件': 'Only the filename is used. The file stays where it is.',
+  '正在读取本机记录…': 'Loading local history…'
+};
+function tr(label) { return english ? labels[label] : label; }
+function count(n,unit,singular,plural=singular+'s') {
+  return n+' '+(english ? (n===1?singular:plural) : unit);
+}
+const fileCount=n=>count(n,'个文件','file');
+const promptCount=n=>count(n,'条提问','prompt');
+const projectName=p=>p==='自由工作区'||p==='未分组'?tr(p):p;
+
 const send=(op,args={})=>window.chrome.webview.postMessage({op,...args});
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let basket=[],packing=false,memoDraft=null;
 function addFile(f){
  const picked=basket.includes(f.path);
- return ib('collect',picked?'check':'add',picked?'从收集箱移除':'加入收集箱',f.i,picked?'star on':'')
+ return ib('collect',picked?'check':'add',picked?tr('从收集箱移除'):tr('加入收集箱'),f.i,picked?'star on':'')
 }
 const paths={
+globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M2 12h20M12 2c6 5 6 15 0 20-6-5-6-15 0-20',
 add:'M12 5v14M5 12h14',
 home:'M3 4h7v7H3zM14 4h7v4h-7zM3 15h7v5H3zM14 12h7v8h-7z',
 history:'M3 11a9 9 0 1 1 3 8M3 5v6h5M12 7v5l4 2',
@@ -65,26 +238,34 @@ const ib=(a,k,h,v='',more='')=>bt(a,'',k,'iconb '+more,v,h);
 const el=id=>document.getElementById(id);
 const store=(k,v)=>localStorage.setItem('mo3.'+k,JSON.stringify(v)),read=(k,def)=>JSON.parse(localStorage.getItem('mo3.'+k)||'null')??def;
 let threads=[],files=[],by=new Map(),pins=read('pins',[]),names=read('names',{}),page='home',group='',heroPos=0,chosen=read('featured',''),query='',result=null,seq=0,inside=false,kind='all',listMax=50,which='',tab='',messages=null,openFile=null,toastTimer,delay,sel=-1,hotkey=true,loadedAt=0,loading=true;
-let projects=[],canvasObserver,slider=[],searchTimer,folderTag='',originTab='',msgMax=12,tabQ='',attachMode=false,renameId='',pendingCopy='已复制',lastOpen='';
+let projects=[],canvasObserver,slider=[],searchTimer,folderTag='',originTab='',msgMax=12,tabQ='',attachMode=false,renameId='',pendingCopy=tr('已复制'),lastOpen='';
 const pal=['#a992ff','#61d8c9','#72b5ff','#f1ad74','#e498c9','#c0d285'];
-const title=t=>names[t.id]||t.title;
-function date(ts){const d=new Date(ts),a=new Date(),ago=Math.round((new Date(a.toDateString())-new Date(d.toDateString()))/86400000);return ago===0?'今天':ago===1?'昨天':(d.getFullYear()==a.getFullYear()?'':d.getFullYear()+' 年 ')+(d.getMonth()+1)+' 月 '+d.getDate()+' 日'}
+const defaultTitle=t=>english && t.title==='未命名会话' ? tr('未命名会话')
+  : english && t.title===t.project+' · 工作记录' ? projectName(t.project)+' · Activity' : t.title;
+const title=t=>names[t.id]||defaultTitle(t);
+function date(ts) {
+  const d=new Date(ts), now=new Date(), midnight=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(d.toDateString()===now.toDateString())return english?'Today':'今天';
+  midnight.setDate(midnight.getDate()-1);
+  if(d.toDateString()===midnight.toDateString())return english?'Yesterday':'昨天';
+  return d.toLocaleDateString(english?'en-US':'zh-CN',{month:'short',day:'numeric',year:d.getFullYear()!==now.getFullYear()?'numeric':undefined});
+}
 function clock(ts){return new Date(ts).toTimeString().slice(0,5)}
-function stamp(ts){const d=date(ts);return d==='今天'?clock(ts):d}
+function stamp(ts){return new Date(ts).toDateString()===new Date().toDateString()?clock(ts):date(ts)}
 function sz(bytes){return bytes>1048576?(bytes/1048576).toFixed(1)+' MB':Math.max(1,Math.round(bytes/1024))+' KB'}
 function toast(s){el('toast').textContent=s;el('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el('toast').classList.remove('on'),2600)}
-const fileKey=f=>'f:'+f.path, pinned=k=>pins.includes(k), star=k=>ib('star','star',pinned(k)?'取消星标':'加入星标',k,'star'+(pinned(k)?' on':''));
+const fileKey=f=>'f:'+f.path, pinned=k=>pins.includes(k), star=k=>ib('star','star',pinned(k)?tr('取消星标'):tr('加入星标'),k,'star'+(pinned(k)?' on':''));
 function cat(f){let e=f.ext;if(/^(docx?|pptx?|pdf|txt|md)$/.test(e))return '文稿';if(/^(xlsx?|xlsm|[ct]sv)$/.test(e))return '表格';if(/^(png|jpe?g|webp|svg|gif|mp4|mov|mp3|wav|heic|ico|avif|bmp|avi|mkv|webm|m4a)$/.test(e))return '媒体';if(/^(zip|rar|7z|3mf|obj|glb|fbx|stl|blend|step)$/.test(e))return '压缩包与模型';return '代码与其他'}
 function fileIcon(f){const e=f.ext,c=cat(f),h=e==='pdf'?'#fa938d':e.startsWith('ppt')?'#ffae75':c==='表格'?'#6cdaa7':c==='媒体'?'#b69bff':c==='压缩包与模型'?'#eac074':c==='文稿'?'#81b8ff':'#7dd6da';
 return '<div class="fileico" style="--hue:'+h+'"><svg width="34" height="40" viewBox="0 0 34 40"><path d="M6 5q0-3 3-3h14l8 8v24q0 3-3 3H9q-3 0-3-3z" fill="'+h+'22" stroke="'+h+'88"/><path d="M23 2v6q0 3 3 3h5" fill="'+h+'55" stroke="'+h+'88"/></svg><b>'+esc(e.slice(0,4).toUpperCase())+'</b></div>'}
-function topicIcon(t){let s=title(t)+' '+t.project, pair=/3d|打印|建模|角色|渲染/i.test(s)?['cube',0]:/分析|数据|统计|市场|表|督察|回测/.test(s)?['sheet',1]:/代码|开发|项目|系统|git|svn|[a-z]-[a-z]|部署|开发|接口/i.test(s)?['code',2]:/报告|总结|材料|文档|写作|简历/.test(s)?['file',3]:/视频|动画|图片|绘制|标注/.test(s)?['pic',4]:['chat',0];return '<div class="tile" style="--hue:'+pal[pair[1]]+'">'+icon(pair[0],20)+'</div>'}
+function topicIcon(t){let s=title(t)+' '+t.project, pair=/3d|打印|建模|角色|渲染/i.test(s)?['cube',0]:/analysis|data|chart|spreadsheet|分析|数据|统计|市场|表|督察|回测/i.test(s)?['sheet',1]:/code|deploy|api|website|代码|开发|项目|系统|git|svn|[a-z]-[a-z]|部署|开发|接口/i.test(s)?['code',2]:/report|draft|resume|报告|总结|材料|文档|写作|简历/i.test(s)?['file',3]:/video|image|design|animation|视频|动画|图片|绘制|标注/i.test(s)?['pic',4]:['chat',0];return '<div class="tile" style="--hue:'+pal[pair[1]]+'">'+icon(pair[0],20)+'</div>'}
 
 function nav(){
- const navs=[['home','工作台','home',''],['time','对话时间线','history',threads.length],['files','文件库','folder',files.filter(f=>f.exists).length],['stars','星标','star',pins.length],['basket','收集箱','box',basket.length]];
+ const navs=[['home',tr('工作台'),'home',''],['time',tr('对话时间线'),'history',threads.length],['files',tr('文件库'),'folder',files.filter(f=>f.exists).length],['stars',tr('星标'),'star',pins.length],['basket',tr('收集箱'),'box',basket.length]];
  const side=(k,n,ico,c,val='')=>'<button data-act="'+(val?'project':'page')+'" data-v="'+esc(val||k)+'" class="sideitem '+(page===k&&(!val||val===group)&&!query?'active':'')+'" title="'+esc(n)+'">'+ico+'<span class="truncate">'+esc(n)+'</span><small>'+c+'</small></button>';
  el('nav').innerHTML=navs.map(x=>side(x[0],x[1],icon(x[2]),x[3]||'')).join('');
- el('projects').innerHTML=projects.map((p,i)=>side('project',p[0],'<i class="dot" style="--hue:'+pal[i%pal.length]+'"></i>',p[1],p[0])).join('');
- el('bottom').innerHTML='<button class="sideitem" data-act="help" title="使用说明与快捷键">'+icon('info')+'<span>使用与快捷键</span></button><div class="keylabel"><i class="dot"></i>'+(hotkey?'Ctrl + Alt + J 唤起':'本机运行')+'</div>';
+ el('projects').innerHTML=projects.map((p,i)=>side('project',projectName(p[0]),'<i class="dot" style="--hue:'+pal[i%pal.length]+'"></i>',p[1],p[0])).join('');
+ el('bottom').innerHTML='<button class="sideitem" data-act="help" title="'+tr('使用与快捷键')+'">'+icon('info')+'<span>'+tr('使用与快捷键')+'</span></button><div class="keylabel"><i class="dot"></i>'+(hotkey?(english?'Ctrl + Alt + J':'Ctrl + Alt + J 唤起'):tr('快捷键不可用'))+'</div>';
 }
 function highlight(s){
  if(!query)return esc(s);
@@ -94,13 +275,13 @@ function highlight(s){
 }
 function row(t,snippet='',history=false){
  let num=t.files.filter(i=>files[i].exists).length;
- return '<div class="item" role="button" tabindex="0" data-act="detail" data-v="'+t.id+'">'+topicIcon(t)+'<div class="info"><div class="name" title="'+esc(title(t))+'">'+highlight(title(t))+'</div><div class="desc"><span>'+esc(t.project)+'</span>'+(num?'<span>'+num+' 个文件</span>':'')+(t.archived?'<span>已归档</span>':'')+(pinned(t.id)?'✦':'')+'</div>'+(snippet?'<div class="snippet">'+highlight(snippet)+'</div>':'')+'</div><div class="subtime">'+(history?clock(t.time):stamp(t.time))+'</div><div class="rail">'+star(t.id)+ib('resume','out','回到 Codex 对话',t.id)+'</div></div>'
+ return '<div class="item" role="button" tabindex="0" data-act="detail" data-v="'+t.id+'">'+topicIcon(t)+'<div class="info"><div class="name" title="'+esc(title(t))+'">'+highlight(title(t))+'</div><div class="desc"><span>'+esc(projectName(t.project))+'</span>'+(num?'<span>'+fileCount(num)+'</span>':'')+(t.archived?'<span>'+tr('已归档')+'</span>':'')+(pinned(t.id)?'✦':'')+'</div>'+(snippet?'<div class="snippet">'+highlight(snippet)+'</div>':'')+'</div><div class="subtime">'+(history?clock(t.time):stamp(t.time))+'</div><div class="rail">'+star(t.id)+ib('resume','out',tr('回到 Codex 对话'),t.id)+'</div></div>'
 }
 function fileRow(f,snippet='',mini=false){
  const k=f.i,co=by.get(f.ids[0]);
- return '<div class="item '+(f.exists?'':'off')+'" role="button" tabindex="0" data-act="asset" data-v="'+k+'">'+fileIcon(f)+'<div class="info"><div class="name" title="'+esc(f.name)+'">'+highlight(f.name)+'</div><div class="desc"><span>'+(f.exists?sz(f.size):'原路径不可用')+'</span><span>'+(mini?stamp(f.time):esc(co?title(co):f.source))+'</span></div>'+(snippet==='关联对话命中'?'<div class="muted" style="font-size:11px;color:#aba0da;margin-top:3px">匹配来自关联对话</div>':snippet?'<div class="snippet">'+highlight(snippet)+'</div>':'')+'</div>'+(mini?'':'<div class="subtime">'+stamp(f.time)+'</div>')+'<div class="rail">'+star(fileKey(f))+(f.exists?addFile(f)+ib('reveal','folder','在文件夹中显示',k)+ib('open','out','打开文件或定位源代码',k):'')+'</div></div>'
+ return '<div class="item '+(f.exists?'':'off')+'" role="button" tabindex="0" data-act="asset" data-v="'+k+'">'+fileIcon(f)+'<div class="info"><div class="name" title="'+esc(f.name)+'">'+highlight(f.name)+'</div><div class="desc"><span>'+(f.exists?sz(f.size):tr('原路径不可用'))+'</span><span>'+(mini?stamp(f.time):esc(co?title(co):tr(f.source)))+'</span></div>'+(snippet==='关联对话命中'?'<div class="muted" style="font-size:11px;color:#aba0da;margin-top:3px">'+tr('匹配来自关联对话')+'</div>':snippet?'<div class="snippet">'+highlight(snippet)+'</div>':'')+'</div>'+(mini?'':'<div class="subtime">'+stamp(f.time)+'</div>')+'<div class="rail">'+star(fileKey(f))+(f.exists?addFile(f)+ib('reveal','folder',tr('在文件夹中显示'),k)+ib('open','out',tr('打开文件或定位源代码'),k):'')+'</div></div>'
 }
-function section(h,moreAct,list){return '<section class="section"><div class="sectionHead"><h2>'+h+'</h2>'+(moreAct?'<button class="textlink" data-act="page" data-v="'+moreAct+'">查看全部 '+icon('next',13)+'</button>':'')+'</div><div class="list">'+list+'</div></section>'}
+function section(h,moreAct,list){return '<section class="section"><div class="sectionHead"><h2>'+h+'</h2>'+(moreAct?'<button class="textlink" data-act="page" data-v="'+moreAct+'">'+tr('查看全部')+' '+icon('next',13)+'</button>':'')+'</div><div class="list">'+list+'</div></section>'}
 function empty(h,d,ii='search'){return '<div class="empty">'+icon(ii,32)+'<h3>'+esc(h)+'</h3><div class="hint">'+esc(d)+'</div></div>'}
 function groupsByTime(arr){
  let prev='';return arr.map(t=>{let h=date(t.time),cap=h===prev?'':'<div class="timeHead">'+h+'</div>';prev=h;return cap+row(t,'',true)}).join('')
@@ -108,7 +289,7 @@ function groupsByTime(arr){
 function recentAssets(list){return list.filter(f=>f.exists).sort((a,b)=>b.time-a.time)}
 function chip(label,key,count=''){return '<button data-act="filter" data-v="'+esc(key)+'" class="chip '+(kind===key?'active':'')+'">'+esc(label)+(count!==''?'<small>'+count+'</small>':'')+'</button>'}
 function head(h,n=''){return '<div class="pageTitle"><h2>'+esc(h)+'</h2><span class="muted">'+esc(n)+'</span><span class="spacer"></span></div>'}
-function seeMore(n){return n>listMax?bt('more','查看更多 · 还有 '+(n-listMax)+' 项','','btn more'):''}
+function seeMore(n){return n>listMax?bt('more',english?'Show more ('+(n-listMax)+' left)':'查看更多 · 还有 '+(n-listMax)+' 项','','btn more'):''}
 function makeHero(){
  const seqs=threads.filter(t=>!t.archived).slice(0,5);
  const pref=by.get(chosen);slider=pref?[pref,...seqs.filter(t=>t!==pref)].slice(0,5):seqs;
@@ -116,12 +297,12 @@ function makeHero(){
  heroPos=heroPos%slider.length||0;let t=slider[heroPos];if(!t)return '';
  let name=title(t),n=t.files.filter(i=>files[i].exists).length;
  if(name.length>35)name=name.slice(0,34)+'…';
- return '<div class="hero"><canvas id="orb"></canvas><div class="story"><div class="kicker">'+icon('spark',16)+(t.id===chosen?'固定工作':'接着上次')+'<time> /　'+date(t.time)+' '+clock(t.time)+'</time></div><h1 title="'+esc(title(t))+'">'+esc(name)+'</h1><div class="meta">'+icon('folder',15)+'<span class="truncate">'+esc(t.project)+'</span><i>·</i>'+t.count+' 条提问'+(n?'<i>·</i>'+n+' 个文件':'')+'</div><div class="actions">'+bt('resume','继续对话','out','btn primary',t.id)+bt('detail','查看记录','layers','btn',t.id)+star(t.id)+'</div></div><div class="pager">'+slider.map((x,i)=>'<button class="pageDot '+(i===heroPos?'active':'')+'" data-act="slide" data-v="'+i+'" title="'+esc(title(x))+'"></button>').join('')+'<span style="width:5px"></span>'+ib('delta','prev','上一条',-1)+ib('delta','next','下一条',1)+'</div></div>'
+ return '<div class="hero"><canvas id="orb"></canvas><div class="story"><div class="kicker">'+icon('spark',16)+(t.id===chosen?tr('固定工作'):tr('接着上次'))+'<time> /　'+date(t.time)+' '+clock(t.time)+'</time></div><h1 title="'+esc(title(t))+'">'+esc(name)+'</h1><div class="meta">'+icon('folder',15)+'<span class="truncate">'+esc(projectName(t.project))+'</span><i>·</i>'+promptCount(t.count)+(n?'<i>·</i>'+fileCount(n):'')+'</div><div class="actions">'+bt('resume',tr('继续对话'),'out','btn primary',t.id)+bt('detail',tr('查看记录'),'layers','btn',t.id)+star(t.id)+'</div></div><div class="pager">'+slider.map((x,i)=>'<button class="pageDot '+(i===heroPos?'active':'')+'" data-act="slide" data-v="'+i+'" title="'+esc(title(x))+'"></button>').join('')+'<span style="width:5px"></span>'+ib('delta','prev',tr('上一条'),-1)+ib('delta','next',tr('下一条'),1)+'</div></div>'
 }
 function home(){
- if(!threads.length)return empty('还没有读到对话','在本机 Codex 完成一次对话后刷新。','chat');
+ if(!threads.length)return empty(tr('还没有读到对话'),tr('在本机 Codex 完成一次对话后刷新。'),'chat');
  let hero=makeHero(),top=slider[heroPos],available=recentAssets(files),latest=threads.filter(t=>t.id!==top.id&&!t.archived).slice(0,7);
- return hero+'<div class="stripe">'+icon('clock',14)+'<span><em>'+threads.length+'</em> 个对话　 /　 <em>'+available.length+'</em> 份可用文件</span><span class="spacer"></span><span class="dropcue">'+icon('drop',14)+'拖入文件，找回原对话</span></div><div class="columns">'+section('最近对话','time',latest.map(t=>row(t)).join('')||empty('暂无其他对话','归档记录可在时间线里查看'))+section('最近文件','files',available.slice(0,7).map(f=>fileRow(f,'',true)).join('')||empty('还未关联文件','从对话里的本地链接和交付目录查找。','folder'))+'</div>'
+ return hero+'<div class="stripe">'+icon('clock',14)+'<span><em>'+threads.length+'</em> '+(english?(threads.length===1?'thread':'threads'):'个对话')+'　 /　 <em>'+available.length+'</em> '+(english?(available.length===1?'file':'files'):'份可用文件')+'</span><span class="spacer"></span><span class="dropcue">'+icon('drop',14)+tr('拖入文件，找回原对话')+'</span></div><div class="columns">'+section(tr('最近对话'),'time',latest.map(t=>row(t)).join('')||empty(tr('暂无其他对话'),tr('归档记录可在时间线里查看')))+section(tr('最近文件'),'files',available.slice(0,7).map(f=>fileRow(f,'',true)).join('')||empty(tr('还未关联文件'),tr('从对话里的本地链接和交付目录查找。'),'folder'))+'</div>'
 }
 function results(){
  const wait=result===null,ts=wait?[]:result.topics.slice(),fs=wait?[]:result.files.slice();
@@ -135,15 +316,21 @@ function results(){
  }
  fs.sort((a,b)=>b.score-a.score||Number(files[b.index].exists)-Number(files[a.index].exists)||files[b.index].time-files[a.index].time);
  let total=kind==='time'?ts.length:kind==='files'?fs.length:ts.length+fs.length;
- let ctrl='<div class="filters">'+chip('全部','all')+chip('对话','time',ts.length)+chip('文件','files',fs.length)+'<span class="spacer"></span><button class="chip '+(inside?'active':'')+'" data-act="inside" title="在本机读取关联的 Word、Excel、PPT 和文本内容">'+icon(inside?'check':'file',15)+'同时查文件正文</button></div>';
- let re=head(attachMode?'文件溯源':'搜索结果',wait?'正在本机检索…':total+' 条匹配')+ctrl;
- if(attachMode)re+='<p class="hint">按文件名检索，重名文件请核对路径。</p>';
- if(inside&&!wait)re+='<p class="hint">另查了 '+result.inspected+' 份文件正文'+(result.unavailable?'，跳过 '+result.unavailable+' 份过大或无法读取的文件':'')+'。每份最多读取前 25 万字符。</p>';
- if(wait)return re+'<div class="empty"><div class="waitOrb"></div>本机查找中…</div>';
- if(!total)return re+empty('没有找到匹配项','试试更短的词，或用空格分开两个线索。');
+ let ctrl='<div class="filters">'+chip(tr('全部'),'all')+chip(tr('对话'),'time',ts.length)+chip(tr('文件'),'files',fs.length)+'<span class="spacer"></span><button class="chip '+(inside?'active':'')+'" data-act="inside" title="'+tr('在本机读取关联的 Word、Excel、PPT 和文本内容')+'">'+icon(inside?'check':'file',15)+tr('同时查文件正文')+'</button></div>';
+ let re=head(attachMode?tr('文件溯源'):tr('搜索结果'),wait?tr('正在本机检索…'):count(total,'条匹配','match','matches'))+ctrl;
+ if(attachMode)re+='<p class="hint">'+tr('按文件名检索，重名文件请核对路径。')+'</p>';
+ if(inside&&!wait){
+   const {inspected:n,unavailable:skipped}=result;
+   const note=english
+     ? 'Searched '+fileCount(n)+'. '+(skipped?'Skipped '+skipped+' large or unreadable '+(skipped===1?'file. ':'files. '):'')+'Up to 250,000 characters per file.'
+     : '另查了 '+n+' 份文件正文'+(skipped?'，跳过 '+skipped+' 份过大或无法读取的文件':'')+'。每份最多读取前 25 万字符。';
+   re+='<p class="hint">'+note+'</p>';
+ }
+ if(wait)return re+'<div class="empty"><div class="waitOrb"></div>'+tr('正在本机检索…')+'</div>';
+ if(!total)return re+empty(tr('没有找到匹配项'),tr('试试更短的词，或用空格分开两个线索。'));
  const ft=kind==='all'?Math.min(7,fs.length):listMax, nt=kind==='all'?Math.min(8,ts.length):listMax;
- const group=(key,label,arr,max,fn)=>arr.length&&kind!==(key==='files'?'time':'files')?'<div class="timeHead">'+label+'　'+arr.length+'</div>'+arr.slice(0,max).map(fn).join('')+(kind==='all'&&arr.length>max?bt('filter','全部'+label,'arrow','ghost more',key):''):'';
- const g1=group('files','文件',fs,ft,r=>fileRow(files[r.index],r.snippet)),g2=group('time','对话',ts,nt,r=>row(by.get(r.id),r.snippet));
+ const group=(key,label,arr,max,fn)=>arr.length&&kind!==(key==='files'?'time':'files')?'<div class="timeHead">'+label+'　'+arr.length+'</div>'+arr.slice(0,max).map(fn).join('')+(kind==='all'&&arr.length>max?bt('filter',english?'See all '+label.toLowerCase():tr('全部')+label,'arrow','ghost more',key):''):'';
+ const g1=group('files',tr('文件'),fs,ft,r=>fileRow(files[r.index],r.snippet)),g2=group('time',tr('对话'),ts,nt,r=>row(by.get(r.id),r.snippet));
  return re+(attachMode||/\.[\w]{2,5}$/.test(query)?g1+g2:g2+g1)+(kind==='all'?'':seeMore(total))
 }
 function pageHtml(){
@@ -151,24 +338,24 @@ function pageHtml(){
  if(page==='home')return home();
  if(page==='time'||page==='project'){
   let ts=threads.filter(t=>page==='time'||t.project===group),fs=recentAssets(files.filter(f=>f.ids.some(i=>by.get(i)?.project===group)));
-  const filter=page==='time'?chip('全部','all',ts.length)+chip('未归档','active')+chip('已归档','archived'):chip('对话','all',ts.length)+chip('关联文件','files',fs.length);
+  const filter=page==='time'?chip(tr('全部'),'all',ts.length)+chip(tr('未归档'),'active')+chip(tr('已归档'),'archived'):chip(tr('对话'),'all',ts.length)+chip(tr('关联文件'),'files',fs.length);
   let list=kind==='archived'?ts.filter(t=>t.archived):kind==='active'?ts.filter(t=>!t.archived):ts;
   const body=kind==='files'?fs.slice(0,listMax).map(f=>fileRow(f)).join('')+seeMore(fs.length):groupsByTime(list.slice(0,listMax))+seeMore(list.length);
-  return head(page==='time'?'对话时间线':group)+'<div class="filters">'+filter+'</div>'+(body||empty('暂无记录','可以换一个分组查看。','layers'))
+  return head(page==='time'?tr('对话时间线'):projectName(group))+'<div class="filters">'+filter+'</div>'+(body||empty(tr('暂无记录'),tr('可以换一个分组查看。'),'layers'))
  }
  if(page==='files'){
   const fs=kind==='missing'?files.filter(f=>!f.exists):recentAssets(files).filter(f=>kind==='all'||kind===cat(f));
-  return head('文件库',fs.length+' 份')+'<div class="filters">'+chip('全部可用','all')+['文稿','表格','媒体','压缩包与模型','代码与其他'].map(k=>chip(k,k)).join('')+chip('已失联','missing')+'</div>'+(fs.slice(0,listMax).map(f=>fileRow(f)).join('')||empty('该分类还没有文件','可尝试其他分类。','folder'))+seeMore(fs.length)
+  return head(tr('文件库'),fileCount(fs.length))+'<div class="filters">'+chip(tr('全部可用'),'all')+['文稿','表格','媒体','压缩包与模型','代码与其他'].map(k=>chip(tr(k),k)).join('')+chip(tr('已失联'),'missing')+'</div>'+(fs.slice(0,listMax).map(f=>fileRow(f)).join('')||empty(tr('该分类还没有文件'),tr('可尝试其他分类。'),'folder'))+seeMore(fs.length)
  }
  if(page==='basket'){
   const chosenFiles=basket.map(path=>files.find(x=>x.path===path)).filter(Boolean);
   const size=chosenFiles.reduce((n,f)=>n+f.size,0);
-  const c=head('收集箱',chosenFiles.length+' 份'+(size?'　'+sz(size):''));
-  if(!chosenFiles.length)return c+empty('把分散在不同对话里的文件装到一起','在文件旁点 ＋ 添加。导出 ZIP 只包含所选文件，不带对话和路径。','box');
-  return c+'<div class="actions">'+bt('bundle',packing?'打包中…':'导出 ZIP','box','btn primary')+bt('clearBasket','清空选择','','ghost')+'</div><div class="card"><p>只打包下列文件的本机版本，同名文件自动编号。不会上传、移动或删除原件。退出后清空选择。</p></div>'+chosenFiles.map(f=>fileRow(f)).join('')
+  const c=head(tr('收集箱'),fileCount(chosenFiles.length)+(size?'　'+sz(size):''));
+  if(!chosenFiles.length)return c+empty(tr('收集箱为空'),tr('点文件旁的 ＋，将不同对话里的文件打成一个 ZIP。'),'box');
+  return c+'<div class="actions">'+bt('bundle',packing?tr('打包中…'):tr('导出 ZIP'),'box','btn primary')+bt('clearBasket',tr('清空选择'),'','ghost')+'</div><div class="card"><p>'+tr('只导出所选文件的当前版本，重名文件自动编号。退出后清空选择。')+'</p></div>'+chosenFiles.map(f=>fileRow(f)).join('')
  }
  let stars=pins.map(k=>by.has(k)?row(by.get(k)):files.find(f=>fileKey(f)===k)).filter(Boolean);
- return head('星标',stars.length+' 项')+(stars.map(x=>typeof x==='string'?x:fileRow(x)).join('')||empty('把常用的留在这里','点对话或文件旁的星标，之后随时回到这里。','star'))
+ return head(tr('星标'),count(stars.length,'项','item'))+(stars.map(x=>typeof x==='string'?x:fileRow(x)).join('')||empty(tr('还没有星标'),tr('点对话或文件旁的星标，之后随时回到这里。'),'star'))
 }
 function render(reset=true){
  const scroll=el('main').scrollTop;
@@ -190,7 +377,7 @@ function panel(html){
  el('veil').classList.add('open');el('drawer').innerHTML=html;
 }
 function closePanel(){memoDraft=null;el('veil').classList.remove('open');which='';openFile=null;messages=null;tab='';msgMax=12;tabQ='';renameId='';}
-function bar(name,other=''){return '<div class="dt">'+ib('close','close','关闭')+'<span class="muted">'+name+'</span><span class="spacer"></span>'+other+'</div>'}
+function bar(name,other=''){return '<div class="dt">'+ib('close','close',tr('关闭'))+'<span class="muted">'+name+'</span><span class="spacer"></span>'+other+'</div>'}
 function detail(id,from='log'){
  if(!by.has(id))return;
  closePanel();which=id;tab=from;tabQ=query;messages=null;renderPanel();send('detail',{id})
@@ -198,47 +385,51 @@ function detail(id,from='log'){
 function clip(s,n){return s.length>n?s.slice(0,n)+'…':s}
 function brief(t){
  let ask=messages.filter(m=>m.role==='user'),last=messages.filter(m=>m.role==='assistant').at(-1),f=t.files.map(i=>files[i]).filter(f=>f.exists).slice(0,6);
- let lines=['接着处理「'+title(t)+'」。','工作目录　'+t.cwd,'下面是历史摘录，先核对当前进度，以我这次的要求为准。',''];
- if(ask[0])lines.push('最初目标',clip(ask[0].text,460),'');
- let req=ask.slice(1).slice(-3);if(req.length)lines.push('后来补充的要求',...req.map(m=>'· '+clip(m.text,240)),'');
- if(last)lines.push('上次回复摘录',clip(last.text,740),'');
- if(f.length)lines.push('关联的本地文件',...f.map(x=>'· '+x.path),'');
- lines.push('这次需要继续做的事','');return lines.join('\n')
+ let lines=[english?'Continue working on "'+title(t)+'".':'接着处理「'+title(t)+'」。',tr('工作目录')+'  '+t.cwd,tr('以下是之前的记录。请先核对进度，以我这次的要求为准。'),''];
+ if(ask[0])lines.push(tr('最初目标'),clip(ask[0].text,460),'');
+ let req=ask.slice(1).slice(-3);if(req.length)lines.push(tr('后来补充的要求'),...req.map(m=>'· '+clip(m.text,240)),'');
+ if(last)lines.push(tr('上次回复摘录'),clip(last.text,740),'');
+ if(f.length)lines.push(tr('关联的本地文件'),...f.map(x=>'· '+x.path),'');
+ lines.push(tr('这次需要继续做的事'),'');return lines.join('\n')
 }
-const panelTitle=t=>'<h2>'+esc(title(t))+'</h2><div class="meta">'+icon('folder',15)+'<span class="truncate">'+esc(t.project)+'</span><i>·</i>'+date(t.time)+' '+clock(t.time)+'<i>·</i>'+t.count+' 条提问</div>';
+const panelTitle=t=>'<h2>'+esc(title(t))+'</h2><div class="meta">'+icon('folder',15)+'<span class="truncate">'+esc(projectName(t.project))+'</span><i>·</i>'+date(t.time)+' '+clock(t.time)+'<i>·</i>'+promptCount(t.count)+'</div>';
 function renderPanel(){
  if(!which)return;
- if(el('memo')&&el('memo').dataset.id===which&&tab!=='brief')memoDraft=el('memo').value;
  let t=by.get(which),all=t.files.map(i=>files[i]),rows=messages||[];
- let tabs='<div class="filters">'+[['log','对话摘录'],['files','关联文件 '+all.length],['brief','续办便笺']].map(([k,n])=>'<button data-act="tab" data-v="'+k+'" class="chip '+(k===tab?'active':'')+'">'+n+'</button>').join('')+'</div>';
- let ctr=bar('对话详情',ib('rename','pen','编辑本地标题')+ib('feature','pin',chosen===which?'取消首页固定':'固定到首页',which,chosen===which?'star on':'')+star(which));
- let top=renameId===which?'<div class="actions"><input class="rename" id="newname" maxlength="70" placeholder="输入标题或留空恢复默认" value="'+esc(title(t))+'">'+bt('nameDone','保存标题','check','btn primary')+bt('nameCancel','取消')+'</div>':panelTitle(t);
+ let tabs='<div class="filters">'+[['log',tr('对话摘录')],['files',tr('关联文件')+' '+all.length],['brief',tr('续办便笺')]].map(([k,n])=>'<button data-act="tab" data-v="'+k+'" class="chip '+(k===tab?'active':'')+'">'+n+'</button>').join('')+'</div>';
+ let ctr=bar(tr('对话详情'),ib('rename','pen',tr('编辑本地标题'))+ib('feature','pin',chosen===which?tr('取消首页固定'):tr('固定到首页'),which,chosen===which?'star on':'')+star(which));
+ let top=renameId===which?'<div class="actions"><input class="rename" id="newname" maxlength="70" placeholder="'+tr('输入标题或留空恢复默认')+'" value="'+esc(title(t))+'">'+bt('nameDone',tr('保存标题'),'check','btn primary')+bt('nameCancel',tr('取消'))+'</div>':panelTitle(t);
  let html='';
- if(tab==='files')html=all.length?'<div class="actions">'+bt('collectAll','全部可用文件加入收集箱','add','ghost')+'</div>'+all.map(f=>fileRow(f)).join(''):empty('没有关联到本地文件','仍可打开原工作目录。','folder');
- else if(!messages)html='<div class="empty"><div class="waitOrb"></div>读取记录…</div>';
- else if(tab==='brief')html='<p class="hint">从首问、最近补充、上次答复和文件路径整理。可直接编辑，复制前请检查个人信息。</p><textarea id="memo" data-id="'+which+'" class="editor" spellcheck="false">'+esc(memoDraft??brief(t))+'</textarea><div class="actions">'+bt('copyBrief','复制便笺','copy','btn primary')+'<span class="muted" id="charcount"></span></div>';
+ if(tab==='files')html=all.length?'<div class="actions">'+bt('collectAll',tr('全部可用文件加入收集箱'),'add','ghost')+'</div>'+all.map(f=>fileRow(f)).join(''):empty(tr('没有关联到本地文件'),tr('仍可打开原工作目录。'),'folder');
+ else if(!messages)html='<div class="empty"><div class="waitOrb"></div>'+tr('读取记录…')+'</div>';
+ else if(tab==='brief')html='<p class="hint">'+tr('可直接编辑这份便笺。复制前请检查个人信息和文件路径。')+'</p><textarea id="memo" class="editor" spellcheck="false">'+esc(memoDraft??brief(t))+'</textarea><div class="actions">'+bt('copyBrief',tr('复制便笺'),'copy','btn primary')+'<span class="muted" id="charcount"></span></div>';
  else {
  let filtered=tabQ?rows.filter(m=>tabQ.split(/\s+/).some(w=>m.text.toLowerCase().includes(w.toLowerCase()))):rows;
- if(tabQ)html+='<div class="actions"><span class="muted">正文匹配 '+filtered.length+' 条</span>'+bt('fullLog','查看最近记录','','ghost')+'</div>';
- if(!filtered.length)html+=empty(tabQ?'标题或文件名匹配':'无可用消息摘录','继续对话可在 Codex 中查看详情。','chat');
- html+=filtered.slice(-msgMax).reverse().map(m=>'<div class="card '+(m.role==='user'?'user':'bot')+'"><div class="stamp">'+(m.role==='user'?'我':'Codex')+'<time>'+date(m.time)+' '+clock(m.time)+'</time></div><p>'+highlight(m.text)+'</p></div>').join('');
- if(filtered.length>msgMax)html+=bt('moreLog','加载更早记录','','btn more')
+ if(tabQ)html+='<div class="actions"><span class="muted">'+(english?count(filtered.length,'','matching message'):'正文匹配 '+filtered.length+' 条')+'</span>'+bt('fullLog',tr('查看最近记录'),'','ghost')+'</div>';
+ if(!filtered.length)html+=empty(tabQ?tr('标题或文件名匹配'):tr('无可用消息摘录'),tr('继续对话可在 Codex 中查看详情。'),'chat');
+ html+=filtered.slice(-msgMax).reverse().map(m=>'<div class="card '+(m.role==='user'?'user':'bot')+'"><div class="stamp">'+(m.role==='user'?tr('我'):'Codex')+'<time>'+date(m.time)+' '+clock(m.time)+'</time></div><p>'+highlight(m.text)+'</p></div>').join('');
+ if(filtered.length>msgMax)html+=bt('moreLog',tr('加载更早记录'),'','btn more')
  }
- panel(ctr+'<div class="ds">'+top+tabs+html+'</div><div class="foot">'+bt('resume','继续对话','out','btn primary',t.id)+bt('folder','工作目录','folder','btn',t.id)+'<span class="spacer"></span>'+ib('link','copy','复制对话链接',t.id)+'</div>');
- if(el('memo')){el('memo').oninput=()=>{memoDraft=el('memo').value;el('charcount').textContent=memoDraft.length+' 字符'};el('memo').oninput()}
+ panel(ctr+'<div class="ds">'+top+tabs+html+'</div><div class="foot">'+bt('resume',tr('继续对话'),'out','btn primary',t.id)+bt('folder',tr('工作目录'),'folder','btn',t.id)+'<span class="spacer"></span>'+ib('link','copy',tr('复制对话链接'),t.id)+'</div>');
+ if(el('memo')){el('memo').oninput=()=>{memoDraft=el('memo').value;el('charcount').textContent=count(memoDraft.length,'字符','character')};el('memo').oninput()}
  if(el('newname')){el('newname').focus();el('newname').select()}
 }
 function asset(i){
  closePanel();openFile=i;let f=files[i];
- panel(bar('文件溯源',(f.exists?addFile(f):'')+star(fileKey(f)))+'<div class="ds"><div class="actions" style="margin-top:12px">'+fileIcon(f)+'<span class="muted">'+(f.exists?sz(f.size)+'　上次修改 '+date(f.time)+' '+clock(f.time):'原路径不可用')+'</span></div><h2 style="margin-top:16px">'+esc(f.name)+'</h2><div class="path">'+esc(f.path)+'</div><h3>关联对话 · '+f.ids.length+'</h3>'+f.ids.map(id=>row(by.get(id))).join('')+'<div class="card"><p>根据对话中出现的本地路径和独立交付目录关联。若同名文件被覆盖，此处打开的是当前版本。</p></div></div><div class="foot">'+(f.exists?bt('open',/^(sql|java|css|py|xml|json|ts|js|vue|log|yaml|yml|ipynb|dwg)$/.test(f.ext)?'定位文件':'打开文件','out','btn primary',i)+bt('reveal','所在目录','folder','btn',i):'')+bt('copyPath','复制路径','copy','btn',i)+'</div>')
+ panel(bar(tr('文件溯源'),(f.exists?addFile(f):'')+star(fileKey(f)))+'<div class="ds"><div class="actions" style="margin-top:12px">'+fileIcon(f)+'<span class="muted">'+(f.exists?sz(f.size)+'　'+tr('上次修改')+' '+date(f.time)+' '+clock(f.time):tr('原路径不可用'))+'</span></div><h2 style="margin-top:16px">'+esc(f.name)+'</h2><div class="path">'+esc(f.path)+'</div><h3>'+tr('关联对话')+' · '+f.ids.length+'</h3>'+f.ids.map(id=>row(by.get(id))).join('')+'<div class="card"><p>'+tr('文件路径来自对话和交付目录。若文件被覆盖，打开的是当前版本。')+'</p></div></div><div class="foot">'+(f.exists?bt('open',/^(sql|java|css|py|xml|json|ts|js|vue|log|yaml|yml|ipynb|dwg)$/.test(f.ext)?tr('定位文件'):tr('打开文件'),'out','btn primary',i)+bt('reveal',tr('所在目录'),'folder','btn',i):'')+bt('copyPath',tr('复制路径'),'copy','btn',i)+'</div>')
 }
 
 function help(){
- closePanel();panel(bar('关于与快捷键')+'<div class="ds"><h2>Threadvia</h2><div class="hint">1.1　·　Windows 本地版</div><h3>随时回来</h3>'+
- [['呼出并搜索',hotkey?'Ctrl + Alt + J':'当前未注册'],['全局搜索','Ctrl + K'],['选择结果','↑　↓'],['查看详情','Enter'],['刷新索引','Ctrl + R'],['返回或收起至托盘','Esc']].map(x=>'<div class="helpRow"><span>'+x[0]+'</span><kbd>'+x[1]+'</kbd></div>').join('')+
- '<h3>从文件反找当时的工作</h3><p>把文件拖进窗口，或输入一段文件名。打开文件详情即可回到关联对话。拖放只会用文件名检索，未收录的路径和已改名的文件可能找不到。</p><h3>把几次工作合到一个包</h3><p>在文件上点 ＋，或到对话的关联文件页批量加入收集箱。检查后可以原样导出到新的 ZIP 文件，同名文件自动编号，不会附带聊天记录。</p><h3>换个对话也能续上</h3><p>打开对话详情中的“续办便笺”，可以把之前的要求、最后回复和现有文件一并复制到新对话。只在 Threadvia 内显示重命名、星标和固定，不改 Codex 原记录。</p><h3>你的数据留在本机</h3><p>Threadvia 只读本机 Codex 桌面会话索引，包含归档、对话内的本机链接和专属交付目录。不会上传或修改原文件。摘录会缩短长消息并略去部分敏感行，分享前仍请检查。</p><p>默认搜索标题、消息、工作路径和文件名。点击“同时查文件正文”才会在本机读关联的 DOCX、XLSX、PPTX、TXT、MD、CSV、TSV，单文件不超过 24 MB。刷新后重新读取。</p><p>星标和自定义标题保存在当前 Windows 用户的应用数据中。关闭窗口会收进托盘，不会设置开机启动。</p></div><div class="foot">'+bt('exit','退出 Threadvia','power')+'<span class="spacer"></span>'+bt('close','知道了','','btn primary')+'</div>')
+ closePanel();
+ const shortcuts=[['呼出并搜索',hotkey?'Ctrl + Alt + J':tr('当前未注册')],['全局搜索','Ctrl + K'],['选择结果','↑　↓'],['查看详情','Enter'],['刷新索引','Ctrl + R'],['返回或收起至托盘','Esc']];
+ panel(bar(tr('关于与快捷键'))+'<div class="ds"><h2>Threadvia</h2><div class="hint">1.2.0 · Windows</div><h3>'+tr('快捷键')+'</h3>'+
+  shortcuts.map(([name,key])=>'<div class="helpRow"><span>'+tr(name)+'</span><kbd>'+key+'</kbd></div>').join('')+
+  '<h3>'+tr('文件检索')+'</h3><p>'+tr('拖放只按文件名查找。开启“同时查文件正文”后，还会读取不超过 24 MiB 的 DOCX、XLSX、PPTX、TXT、MD、CSV 和 TSV 文件。')+'</p>'+
+  '<h3>'+tr('本地数据')+'</h3><p>'+tr('Threadvia 只读访问本机 Codex 记录。星标、固定项和自定义标题仅在本机保存。关闭窗口后可从托盘退出。')+'</p></div>'+
+  '<div class="foot">'+bt('exit',tr('退出 Threadvia'),'power')+'<span class="spacer"></span>'+bt('close',tr('知道了'),'','btn primary')+'</div>');
+
 }
-function copyText(text,s){pendingCopy=s||'已复制';send('copy',{text})}
+function copyText(text,s){pendingCopy=s||tr('已复制');send('copy',{text})}
 function refresh(){if(loading)return;loading=true;el('topaction').classList.add('rot');send('refresh')}
 function run(a,v,button){
  if(a==='page')move(v);
@@ -253,26 +444,26 @@ function run(a,v,button){
    const y=el('main').scrollTop;
    render(false);el('main').scrollTop=y;
    $$('#drawer .iconb[data-act=collect]').forEach(b=>{b.outerHTML=addFile(files[+b.dataset.v])});
-   toast((adding?'已加入':'已移除')+'，收集箱共 '+basket.length+' 份文件')
+   toast(english?(adding?'Added. ':'Removed. ')+fileCount(basket.length)+' in basket':(adding?'已加入':'已移除')+'，收集箱共 '+basket.length+' 份文件')
  }else if(a==='clearBasket'){basket=[];render()}
  else if(a==='bundle'&&basket.length&&!packing){packing=true;render(false);send('bundle',{paths:basket})}
  else if(a==='star'){
    if(pinned(v))pins=pins.filter(k=>k!==v);else pins.unshift(v);store('pins',pins);render(false);
    $$('#drawer .iconb.star').filter(b=>b.dataset.v===v&&b.dataset.act==='star').forEach(b=>b.outerHTML=star(v));
-   toast(pinned(v)?'已加入星标':'已移除星标')
+   toast(pinned(v)?tr('已加入星标'):tr('已移除星标'))
  }else if(a==='feature'){
    chosen=chosen===v?'':v;heroPos=0;store('featured',chosen);render(false);
-   button.classList.toggle('on',chosen===v);button.title=chosen?'取消首页固定':'固定到首页';toast(chosen?'已固定到工作台首位':'已取消固定')
+   button.classList.toggle('on',chosen===v);button.title=chosen?tr('取消首页固定'):tr('固定到首页');button.setAttribute('aria-label',button.title);toast(chosen?tr('已固定到工作台首位'):tr('已取消固定'))
  }else if(a==='detail')detail(v);
  else if(a==='asset')asset(+v);
  else if(a==='close')closePanel();
  else if(a==='resume'||a==='folder'){send(a,{id:v})}
  else if(a==='open'||a==='reveal')send(a,{path:files[+v].path});
- else if(a==='link')copyText('codex://threads/'+v,'已复制 Codex 对话链接');
- else if(a==='copyPath')copyText(files[+v].path,'已复制文件路径');
- else if(a==='copyBrief')copyText(el('memo').value,'已复制，粘贴到新对话即可续办');
+ else if(a==='link')copyText('codex://threads/'+v,tr('已复制 Codex 对话链接'));
+ else if(a==='copyPath')copyText(files[+v].path,tr('已复制文件路径'));
+ else if(a==='copyBrief')copyText(el('memo').value,tr('已复制，粘贴到新对话即可续办'));
  else if(a==='tab'){tab=v;renameId='';renderPanel()}
- else if(a==='nameDone'){let name=el('newname').value.trim();if(name&&name!==by.get(which).title)names[which]=name;else delete names[which];store('names',names);renameId='';renderPanel();render(false)}
+ else if(a==='nameDone'){let name=el('newname').value.trim();if(name&&name!==defaultTitle(by.get(which)))names[which]=name;else delete names[which];store('names',names);renameId='';renderPanel();render(false)}
  else if(a==='rename'||a==='nameCancel'){renameId=a==='rename'?which:'';renderPanel()}
  else if(a==='moreLog'){let old=$('.ds').scrollTop;msgMax+=20;renderPanel();$('.ds').scrollTop=old}
  else if(a==='fullLog'){tabQ='';renderPanel()}
@@ -293,7 +484,7 @@ function focusSearch(){closePanel();el('q').focus();el('q').select()}
 el('q').addEventListener('input',e=>{attachMode=false;if(!e.isComposing)doSearch()});
 el('q').addEventListener('compositionend',()=>doSearch());
 window.addEventListener('keydown',e=>{
- if(e.isComposing)return;
+ if(e.isComposing||e.target===el('language'))return;
  if(e.ctrlKey&&e.key.toLowerCase()==='k'){e.preventDefault();focusSearch();return}
  if(e.ctrlKey&&e.key.toLowerCase()==='r'||e.key==='F5'){e.preventDefault();refresh();return}
  if(e.key==='Escape'){
@@ -323,15 +514,19 @@ window.chrome.webview.addEventListener('message',ev=>{
   projects=[...groups].filter(([p,n])=>n>=2&&p.length<25).sort((a,b)=>b[1]-a[1]).slice(0,10);
   basket=basket.filter(path=>files.some(f=>f.path===path));if(which&&!by.has(which)||openFile!==null)closePanel();
   if(query)doSearch(true);else render(!m.refresh);
-  if(m.refresh)toast('已更新本机记录')
+  if(m.refresh)toast(tr('已更新本机记录'))
  }else if(m.event==='found'&&Number(m.seq)===seq&&m.q===query){result=m.data;render()}
  else if(m.event==='detail'&&which===m.id){messages=m.messages;renderPanel()}
  else if(m.event==='hotkey'){hotkey=m.ok;nav()}
  else if(m.event==='wake'){focusSearch();if(Date.now()-loadedAt>180000)refresh()}
- else if(m.event==='copied')toast(m.ok?pendingCopy:'复制未成功，请重试');
- else if(m.event==='packed'||m.event==='cancel'){packing=false;if(page==='basket')render(false);if(m.event==='packed')toast('已导出 '+m.count+' 份文件 · '+m.name)}
+ else if(m.event==='copied')toast(m.ok?pendingCopy:tr('复制未成功，请重试'));
+ else if(m.event==='packed'||m.event==='cancel'){packing=false;if(page==='basket')render(false);if(m.event==='packed')toast((english?'Exported '+fileCount(m.count):'已导出 '+m.count+' 份文件')+' · '+m.name)}
  else if(m.event==='error'){
-   if(packing){packing=false;if(page==='basket')render(false)}loading=false;el('topaction').classList.remove('rot');if(!loadedAt)el('body').innerHTML=empty('暂时无法加载',m.note||'请打开 Codex 并刷新');toast(m.note||m.message||'当前操作无法完成')
+   if(m.op==='language'){toast(m.note);return}
+   if(packing){packing=false;if(page==='basket')render(false)}
+   loading=false;el('topaction').classList.remove('rot');
+   if(!loadedAt)el('body').innerHTML=loadError();
+   toast(m.note||m.message||tr('当前操作无法完成'))
  }
 });
 function paint(){
@@ -395,10 +590,40 @@ function paint(){
  }
  ctx.restore()
 }
-el('controls').innerHTML=ib('min','min','最小化')+ib('max','max','切换最大化')+ib('hide','close','收至系统托盘');
+function loadError(){return empty(tr('暂时无法加载'),tr('请打开 Codex 并刷新'))}
+function updateLanguage(){
+  english=(language.mode==='auto'?language.system:language.mode)==='en';
+  document.documentElement.lang=english?'en':'zh-CN';
+  const selector=el('language');
+  selector.setAttribute('aria-label',tr('语言'));
+  selector.innerHTML='<option value="auto">'+tr('跟随系统')+'</option><option value="zh" lang="zh-CN">简体中文</option><option value="en" lang="en">English</option>';
+  selector.value=language.mode;
+  el('languageName').textContent=english?'English':'简体中文';
+  el('locale').title=tr('语言')+' · '+selector.selectedOptions[0].text;
+  $('.headnote').textContent=tr('常用工作区');
+  el('q').placeholder=tr('搜索对话和文件');
+  el('q').setAttribute('aria-label',tr('全局搜索'));
+  el('clearQ').title=tr('清除搜索');
+  el('clearQ').setAttribute('aria-label',tr('清除搜索'));
+  el('controls').innerHTML=ib('min','min',tr('最小化'))+ib('max','max',tr('切换最大化'))+ib('hide','close',tr('收至系统托盘'));
+  el('topaction').innerHTML=ib('refresh','refresh',tr('刷新本机记录')+'  Ctrl + R');
+  el('drop').innerHTML=icon('drop',45)+'<h2>'+tr('松开，找回这个文件的原对话')+'</h2><div>'+tr('只搜索文件名，不会复制文件')+'</div>';
+  el('toast').classList.remove('on');
+  if(loadedAt)render(false);
+  else{
+    nav();
+    el('body').innerHTML=loading?'<div class="empty" style="height:68vh"><div class="waitOrb"></div><h3>'+tr('正在读取本机记录…')+'</h3></div>':loadError();
+  }
+}
+el('globe').innerHTML=icon('globe',16);
+$('#locale .caret').innerHTML=icon('next',12);
+el('language').addEventListener('change',e=>{
+  language.mode=e.target.value;
+  send('language',{mode:language.mode});
+  updateLanguage();
+  e.target.blur();
+});
 el('glass').innerHTML=icon('search',18);el('clearQ').innerHTML=icon('close',15);el('clearQ').style.display='none';
-el('topaction').innerHTML=ib('refresh','refresh','刷新本机记录　Ctrl + R');
-el('drop').innerHTML=icon('drop',45)+'<h2>松开，找回这个文件的原对话</h2><div>只搜索文件名，不会复制文件</div>';
-el('body').innerHTML='<div class="empty" style="height:68vh"><div class="waitOrb"></div><h3>正在整理工作台</h3><div class="hint">从本机读取对话与文件位置</div></div>';
-nav();send('ready');
+
+updateLanguage();send('ready');
 </script></body></html>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -12,7 +13,36 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("Threadvia")]
 [assembly: AssemblyProduct("Threadvia")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+
+static class UiLanguage
+{
+    // Windows display language can differ from the user's regional format.
+    internal static readonly string SystemLanguage =
+        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh" ? "zh" : "en";
+    internal static string Mode { get; private set; }
+    static string setting;
+
+    internal static string Text(string zh, string en)
+    {
+        return (Mode == "zh" || (Mode != "en" && SystemLanguage == "zh")) ? zh : en;
+    }
+
+    internal static void Load(string root)
+    {
+        Mode = "auto";
+        setting = Path.Combine(root, "language.txt");
+        if (!File.Exists(setting)) return;
+        string saved = File.ReadAllText(setting).Trim();
+        if (saved == "zh" || saved == "en") Mode = saved;
+    }
+
+    internal static void Save(string mode)
+    {
+        Mode = mode == "zh" || mode == "en" ? mode : "auto";
+        File.WriteAllText(setting, Mode);
+    }
+}
 
 static class ThreadviaHost
 {
@@ -73,6 +103,7 @@ static class ThreadviaHost
             string previous = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MokeOrbit");
             if (Directory.Exists(Path.Combine(previous, "WebView"))) root = previous;
         }
+        UiLanguage.Load(root);
         string native = Path.Combine(root, "runtime", "1.0.4258.31");
         Directory.CreateDirectory(native);
         foreach (string file in new[]{"WebView2Loader.dll", "LICENSE.txt", "NOTICE.txt"})
@@ -90,7 +121,9 @@ static class ThreadviaHost
         if (hidden)
             File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "test-error.txt"), e.ToString());
         else
-            MessageBox.Show("启动失败，请检查本机的 Microsoft Edge WebView2 运行环境。\r\n\r\n" + e.GetBaseException().Message,
+            MessageBox.Show(UiLanguage.Text("启动失败。请检查 Microsoft Edge WebView2 运行环境。",
+                "Threadvia couldn't start. Check that the Microsoft Edge WebView2 Runtime is installed.") +
+                "\r\n\r\n" + e.GetBaseException().Message,
                 "Threadvia", MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
 }
@@ -117,6 +150,7 @@ sealed class ThreadviaWindow : Form
     readonly SemaphoreSlim queue = new SemaphoreSlim(1);
     readonly JavaScriptSerializer codec = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
     NotifyIcon tray;
+    string languageScript;
     RegisteredWaitHandle signal;
     bool exiting, registered;
     int grip;
@@ -208,10 +242,11 @@ sealed class ThreadviaWindow : Form
             {
                 registered = RegisterHotKey(Handle, WakeKey, 0x4003, (uint)Keys.J);
                 var menu = new ContextMenuStrip();
-                menu.Items.Add("显示 Threadvia", null, delegate { BringBack(); });
-                menu.Items.Add("退出", null, delegate { ExitApp(); });
+                menu.Items.Add("", null, delegate { BringBack(); });
+                menu.Items.Add("", null, delegate { ExitApp(); });
                 tray = new NotifyIcon { Icon = Icon, Visible = true, ContextMenuStrip = menu,
                     Text = registered ? "Threadvia · Ctrl + Alt + J" : "Threadvia" };
+                UpdateTrayLabels();
                 tray.MouseClick += delegate(object s, MouseEventArgs args) { if (args.Button == MouseButtons.Left) BringBack(); };
             }
             signal = ThreadPool.RegisterWaitForSingleObject(wake, delegate {
@@ -242,9 +277,27 @@ sealed class ThreadviaWindow : Form
                 else a.Response = env.CreateWebResourceResponse(null,404,"Not Found","");
             };
             core.WebMessageReceived += Receive;
-            core.Navigate(Home);
+            await SetDocumentLanguage(core);
+            if (!exiting) core.Navigate(Home);
         }
         catch (Exception ex) { if (!exiting) { ThreadviaHost.Fail(ex, hidden); ExitApp(); } }
+    }
+
+    void UpdateTrayLabels()
+    {
+        if (tray == null) return;
+        var items = tray.ContextMenuStrip.Items;
+        items[0].Text = UiLanguage.Text("显示 Threadvia", "Show Threadvia");
+        items[1].Text = UiLanguage.Text("退出", "Quit");
+    }
+
+    async Task SetDocumentLanguage(CoreWebView2 core)
+    {
+        var config = new { mode = UiLanguage.Mode, system = UiLanguage.SystemLanguage };
+        string script = await core.AddScriptToExecuteOnDocumentCreatedAsync(
+            "window.threadviaLanguage = " + codec.Serialize(config) + ";");
+        if (languageScript != null) core.RemoveScriptToExecuteOnDocumentCreated(languageScript);
+        languageScript = script;
     }
 
     void Send(string json)
@@ -253,11 +306,19 @@ sealed class ThreadviaWindow : Form
     }
     async void Receive(object sender, CoreWebView2WebMessageReceivedEventArgs a)
     {
+        string op = "";
         try
         {
             string raw = a.WebMessageAsJson;
             var msg = codec.Deserialize<Dictionary<string, object>>(raw);
-            string op = (string)msg["op"];
+            op = (string)msg["op"];
+            if (op == "language")
+            {
+                try { UiLanguage.Save((string)msg["mode"]); }
+                finally { UpdateTrayLabels(); }
+                await SetDocumentLanguage(web.CoreWebView2);
+                return;
+            }
             if (op == "window")
             {
                 switch ((string)msg["action"])
@@ -287,7 +348,11 @@ sealed class ThreadviaWindow : Form
             }
             if (op == "bundle")
             {
-                using (var picker = new SaveFileDialog { Title = "收集箱 · 另存为新压缩包", Filter = "ZIP 压缩包|*.zip", DefaultExt = "zip", FileName = "Threadvia-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".zip", OverwritePrompt = false })
+                using (var picker = new SaveFileDialog {
+                    Title = UiLanguage.Text("收集箱 · 另存为新压缩包", "Save as a new ZIP file"),
+                    Filter = UiLanguage.Text("ZIP 压缩包|*.zip", "ZIP archive|*.zip"),
+                    DefaultExt = "zip", FileName = "Threadvia-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".zip",
+                    OverwritePrompt = false })
                 {
                     if (picker.ShowDialog(this) != DialogResult.OK) { Send("{\"event\":\"cancel\"}"); return; }
                     msg["output"] = picker.FileName;
@@ -299,7 +364,13 @@ sealed class ThreadviaWindow : Form
             try { Send(await Task.Run(() => ThreadviaData.Handle(raw))); }
             finally { queue.Release(); }
         }
-        catch (Exception ex) { Send(codec.Serialize(new { @event = "error", message = ex.GetBaseException().Message })); }
+        catch (Exception ex)
+        {
+            string note = op == "language" ? UiLanguage.Text("无法保存语言设置。", "Couldn't save the language setting.")
+                : op == "copy" ? UiLanguage.Text("复制失败，请重试。", "Couldn't copy to the clipboard. Try again.")
+                : ex.GetBaseException().Message;
+            Send(codec.Serialize(new { @event = "error", op = op, note = note }));
+        }
     }
 
     void BringBack()

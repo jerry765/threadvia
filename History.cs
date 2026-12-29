@@ -157,7 +157,7 @@ public static class ThreadviaHistory
             int rc=sqlite3_open_v2(Encoding.UTF8.GetBytes(path+"\0"),out db,1,IntPtr.Zero);
             if (rc!=0) {
                 Dispose();
-                throw new IOException("无法读取本地会话索引。");
+                throw new IOException(UiLanguage.Text("无法打开本机会话索引。", "Couldn't open the local conversation index."));
             }
             sqlite3_busy_timeout(db,1500);
         }
@@ -165,11 +165,11 @@ public static class ThreadviaHistory
         {
             IntPtr stmt;
             if (sqlite3_prepare16_v2(db,sql,-1,out stmt,IntPtr.Zero)!=0)
-                throw new IOException("会话索引不可用。"+Marshal.PtrToStringUni(sqlite3_errmsg16(db)));
+                throw new IOException(UiLanguage.Text("会话索引不可用。", "Conversation index unavailable. ") + Marshal.PtrToStringUni(sqlite3_errmsg16(db)));
             try {
                 int rc=sqlite3_bind_text16(stmt,1,id,-1,new IntPtr(-1));
                 if (rc==0) while ((rc=sqlite3_step(stmt))==100) row(stmt);
-                if (rc!=101) throw new IOException("读取会话索引失败。"+Marshal.PtrToStringUni(sqlite3_errmsg16(db)));
+                if (rc!=101) throw new IOException(UiLanguage.Text("读取会话索引失败。", "Couldn't read the conversation index. ") + Marshal.PtrToStringUni(sqlite3_errmsg16(db)));
             } finally { sqlite3_finalize(stmt); }
         }
         public void Dispose() { if (db!=IntPtr.Zero) sqlite3_close(db); db=IntPtr.Zero; }
