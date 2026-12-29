@@ -13,7 +13,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("Threadvia")]
 [assembly: AssemblyProduct("Threadvia")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
 
 static class UiLanguage
 {
@@ -277,6 +277,8 @@ sealed class ThreadviaWindow : Form
                 else a.Response = env.CreateWebResourceResponse(null,404,"Not Found","");
             };
             core.WebMessageReceived += Receive;
+            string license = System.Text.Encoding.UTF8.GetString(ThreadviaHost.Resource("Threadvia.LICENSE"));
+            await core.AddScriptToExecuteOnDocumentCreatedAsync("window.threadviaLicense = " + codec.Serialize(license) + ";");
             await SetDocumentLanguage(core);
             if (!exiting) core.Navigate(Home);
         }

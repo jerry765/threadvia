@@ -49,6 +49,7 @@ foreach ($file in $Resources) {
     $Flags += "/resource:$Sdk\$file,$file"
 }
 $Flags += "/resource:$SourceDir\index.html,index.html"
+$Flags += "/resource:$SourceDir\LICENSE,Threadvia.LICENSE"
 $Flags += "/win32icon:$SourceDir\threadvia.ico"
 $Flags += @("$SourceDir\Host.cs", "$SourceDir\Data.cs", "$SourceDir\History.cs")
 & $Compiler @Flags

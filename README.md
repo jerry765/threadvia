@@ -1,6 +1,6 @@
 # <img src="docs/logo.png" width="36" alt=""> Threadvia
 
-[简体中文](README.zh-CN.md)
+[简体中文](README.zh-CN.md) · [MITNC-1.0](LICENSE)
 
 Drop a file into Threadvia to search your local Codex history by filename. Click **Open in Codex** to resume a conversation.
 

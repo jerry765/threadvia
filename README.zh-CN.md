@@ -1,6 +1,6 @@
 # <img src="docs/logo.png" width="36" alt=""> Threadvia
 
-[English](README.md)
+[English](README.md) · [MITNC-1.0 许可证](LICENSE)
 
 把文件拖进 Threadvia，按文件名搜索本机的 Codex 对话。点「继续对话」回到 Codex。
 

@@ -26,6 +26,9 @@ html:lang(en) .sideitem{gap:10px}
 html:lang(en) .bottom .sideitem{padding-inline:8px}
 @media(max-width:1150px){#locale{gap:5px}#top{gap:6px}.hero .btn{padding-inline:12px}.keylabel{font-size:11px}html:lang(en) .story .actions{gap:6px}}
 @media(max-width:960px){#locale{padding-inline:4px}.hero .btn{padding-inline:10px}.searchbox{min-width:255px}.filters{flex-wrap:wrap}}
+.license{margin-top:18px;font-size:13px;color:var(--dim)}
+.license summary{cursor:pointer;color:var(--a)}
+.license pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;color:var(--ink);font:12px/1.6 Consolas,monospace}
 </style></head>
 <body>
 <div id="shell">
@@ -422,10 +425,11 @@ function asset(i){
 function help(){
  closePanel();
  const shortcuts=[['呼出并搜索',hotkey?'Ctrl + Alt + J':tr('当前未注册')],['全局搜索','Ctrl + K'],['选择结果','↑　↓'],['查看详情','Enter'],['刷新索引','Ctrl + R'],['返回或收起至托盘','Esc']];
- panel(bar(tr('关于与快捷键'))+'<div class="ds"><h2>Threadvia</h2><div class="hint">1.2.0 · Windows</div><h3>'+tr('快捷键')+'</h3>'+
+ panel(bar(tr('关于与快捷键'))+'<div class="ds"><h2>Threadvia</h2><div class="hint">1.2.1 · Windows</div><h3>'+tr('快捷键')+'</h3>'+
   shortcuts.map(([name,key])=>'<div class="helpRow"><span>'+tr(name)+'</span><kbd>'+key+'</kbd></div>').join('')+
   '<h3>'+tr('文件检索')+'</h3><p>'+tr('拖放只按文件名查找。开启“同时查文件正文”后，还会读取不超过 24 MiB 的 DOCX、XLSX、PPTX、TXT、MD、CSV 和 TSV 文件。')+'</p>'+
-  '<h3>'+tr('本地数据')+'</h3><p>'+tr('Threadvia 只读访问本机 Codex 记录。星标、固定项和自定义标题仅在本机保存。关闭窗口后可从托盘退出。')+'</p></div>'+
+  '<h3>'+tr('本地数据')+'</h3><p>'+tr('Threadvia 只读访问本机 Codex 记录。星标、固定项和自定义标题仅在本机保存。关闭窗口后可从托盘退出。')+'</p>'+
+  '<details class="license"><summary>'+(english?'License':'许可证')+' · MITNC-1.0</summary><pre lang="en">'+esc(window.threadviaLicense)+'</pre></details></div>'+
   '<div class="foot">'+bt('exit',tr('退出 Threadvia'),'power')+'<span class="spacer"></span>'+bt('close',tr('知道了'),'','btn primary')+'</div>');
 
 }
