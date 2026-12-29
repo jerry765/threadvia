@@ -13,3 +13,4 @@ test-error.txt
 *.sqlite*
 *.jsonl
 Thumbs.db
+*.zip

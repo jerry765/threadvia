@@ -6,21 +6,21 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 
-public class OrbitThread
+public class ThreadviaThread
 {
     public string id, title, cwd;
     public long time;
     public bool archived;
-    public List<OrbitMsg> messages = new List<OrbitMsg>();
+    public List<ThreadviaMsg> messages = new List<ThreadviaMsg>();
 }
 
-public class OrbitMsg
+public class ThreadviaMsg
 {
     public string text, role;
     public long time;
 }
 
-public static class OrbitHistory
+public static class ThreadviaHistory
 {
     // Project only visible message text. Leave image data, traces and metadata in SQLite.
     const string Users = @"
@@ -99,14 +99,14 @@ public static class OrbitHistory
         return titles;
     }
 
-    public static List<OrbitThread> Read()
+    public static List<ThreadviaThread> Read()
     {
         return Read(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".codex"));
     }
 
-    internal static List<OrbitThread> Read(string home)
+    internal static List<ThreadviaThread> Read(string home)
     {
-        var threads = new List<OrbitThread>();
+        var threads = new List<ThreadviaThread>();
         string state=Path.Combine(home,"state_5.sqlite"), history=Path.Combine(home,"thread_history_1.sqlite");
         if (!File.Exists(state)) return threads;
         var titles=Titles(Path.Combine(home,"session_index.jsonl"));
@@ -115,7 +115,7 @@ public static class OrbitHistory
                 string cwd=Text(row,1);
                 if (cwd.StartsWith(@"\\?\UNC\")) cwd=@"\\"+cwd.Substring(8);
                 else if (cwd.StartsWith(@"\\?\")) cwd=cwd.Substring(4);
-                threads.Add(new OrbitThread { id=Text(row,0), cwd=cwd, title=Clean(Text(row,2),true),
+                threads.Add(new ThreadviaThread { id=Text(row,0), cwd=cwd, title=Clean(Text(row,2),true),
                     archived=sqlite3_column_int64(row,3)!=0, time=sqlite3_column_int64(row,4) });
             });
         using (var db = File.Exists(history) ? new Reader(history) : null) {
@@ -125,7 +125,7 @@ public static class OrbitHistory
                         db.Query(user?Users:Replies,thread.id,row => {
                             string text=Clean(Text(row,1),user);
                             if (text.Length>0)
-                                thread.messages.Add(new OrbitMsg { text=text, role=user?"user":"assistant",
+                                thread.messages.Add(new ThreadviaMsg { text=text, role=user?"user":"assistant",
                                     time=sqlite3_column_int64(row,0) });
                         });
                     thread.messages.Sort((a,b)=>a.time.CompareTo(b.time));

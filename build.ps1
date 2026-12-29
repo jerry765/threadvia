@@ -1,5 +1,5 @@
 param(
-    [string]$Output = (Join-Path $PSScriptRoot 'dist\MokeOrbit.exe')
+    [string]$Output = (Join-Path $PSScriptRoot 'dist\Threadvia.exe')
 )
 $ErrorActionPreference = 'Stop'
 $SourceDir = $PSScriptRoot
@@ -49,7 +49,7 @@ foreach ($file in $Resources) {
     $Flags += "/resource:$Sdk\$file,$file"
 }
 $Flags += "/resource:$SourceDir\index.html,index.html"
-$Flags += "/win32icon:$SourceDir\orbit.ico"
+$Flags += "/win32icon:$SourceDir\threadvia.ico"
 $Flags += @("$SourceDir\Host.cs", "$SourceDir\Data.cs", "$SourceDir\History.cs")
 & $Compiler @Flags
 if ($LASTEXITCODE -ne 0) { throw "Build failed (csc $LASTEXITCODE)." }

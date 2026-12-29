@@ -10,11 +10,11 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
-[assembly: AssemblyTitle("MOKE Orbit")]
-[assembly: AssemblyProduct("MOKE Orbit")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyTitle("Threadvia")]
+[assembly: AssemblyProduct("Threadvia")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
-static class OrbitHost
+static class ThreadviaHost
 {
     [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int processId);
@@ -48,7 +48,7 @@ static class OrbitHost
         Application.SetCompatibleTextRenderingDefault(false);
         bool first;
         using (var wake = new EventWaitHandle(false, EventResetMode.AutoReset,
-            @"Local\MokeOrbit.Instance" + (debug ? ".test" : ""), out first))
+            @"Local\Threadvia.Instance" + (debug ? ".test" : ""), out first))
         {
             if (!first)
             {
@@ -66,7 +66,13 @@ static class OrbitHost
     static void Run(EventWaitHandle wake, bool debug, bool hidden)
     {
         string root = debug ? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "test-profile")
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MokeOrbit");
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Threadvia");
+        // Keep existing pins and custom titles on upgrade. WebView storage is bound to the origin.
+        if (!debug && !Directory.Exists(root))
+        {
+            string previous = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MokeOrbit");
+            if (Directory.Exists(Path.Combine(previous, "WebView"))) root = previous;
+        }
         string native = Path.Combine(root, "runtime", "1.0.4258.31");
         Directory.CreateDirectory(native);
         foreach (string file in new[]{"WebView2Loader.dll", "LICENSE.txt", "NOTICE.txt"})
@@ -75,7 +81,7 @@ static class OrbitHost
             if (!File.Exists(dest)) File.WriteAllBytes(dest, Resource(file));
         }
         CoreWebView2Environment.SetLoaderDllFolderPath(native);
-        using (var form = new OrbitWindow(root, debug, hidden, wake))
+        using (var form = new ThreadviaWindow(root, debug, hidden, wake))
             Application.Run(form);
     }
 
@@ -85,11 +91,11 @@ static class OrbitHost
             File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "test-error.txt"), e.ToString());
         else
             MessageBox.Show("启动失败，请检查本机的 Microsoft Edge WebView2 运行环境。\r\n\r\n" + e.GetBaseException().Message,
-                "MOKE Orbit", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                "Threadvia", MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
 }
 
-sealed class OrbitWindow : Form
+sealed class ThreadviaWindow : Form
 {
     const string Home = "https://orbit.local/index.html";
     const int WakeKey = 0x4141;
@@ -116,13 +122,13 @@ sealed class OrbitWindow : Form
     int grip;
     FormWindowState lastState = FormWindowState.Normal;
 
-    internal OrbitWindow(string root, bool debug, bool hidden, EventWaitHandle wake)
+    internal ThreadviaWindow(string root, bool debug, bool hidden, EventWaitHandle wake)
     {
         this.root = root;
         this.debug = debug;
         this.hidden = hidden;
         this.wake = wake;
-        Text = "MOKE Orbit";
+        Text = "Threadvia";
         FormBorderStyle = FormBorderStyle.None;
         AutoScaleMode = AutoScaleMode.None;
         BackColor = Color.FromArgb(14, 18, 29);
@@ -202,10 +208,10 @@ sealed class OrbitWindow : Form
             {
                 registered = RegisterHotKey(Handle, WakeKey, 0x4003, (uint)Keys.J);
                 var menu = new ContextMenuStrip();
-                menu.Items.Add("显示 MOKE Orbit", null, delegate { BringBack(); });
+                menu.Items.Add("显示 Threadvia", null, delegate { BringBack(); });
                 menu.Items.Add("退出", null, delegate { ExitApp(); });
                 tray = new NotifyIcon { Icon = Icon, Visible = true, ContextMenuStrip = menu,
-                    Text = registered ? "MOKE Orbit · Ctrl + Alt + J" : "MOKE Orbit" };
+                    Text = registered ? "Threadvia · Ctrl + Alt + J" : "Threadvia" };
                 tray.MouseClick += delegate(object s, MouseEventArgs args) { if (args.Button == MouseButtons.Left) BringBack(); };
             }
             signal = ThreadPool.RegisterWaitForSingleObject(wake, delegate {
@@ -231,14 +237,14 @@ sealed class OrbitWindow : Form
             core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
             core.WebResourceRequested += delegate(object s, CoreWebView2WebResourceRequestedEventArgs a) {
                 if (a.Request.Uri == Home)
-                    a.Response = env.CreateWebResourceResponse(new MemoryStream(OrbitHost.Resource("index.html")),
+                    a.Response = env.CreateWebResourceResponse(new MemoryStream(ThreadviaHost.Resource("index.html")),
                         200, "OK", "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store");
                 else a.Response = env.CreateWebResourceResponse(null,404,"Not Found","");
             };
             core.WebMessageReceived += Receive;
             core.Navigate(Home);
         }
-        catch (Exception ex) { if (!exiting) { OrbitHost.Fail(ex, hidden); ExitApp(); } }
+        catch (Exception ex) { if (!exiting) { ThreadviaHost.Fail(ex, hidden); ExitApp(); } }
     }
 
     void Send(string json)
@@ -281,7 +287,7 @@ sealed class OrbitWindow : Form
             }
             if (op == "bundle")
             {
-                using (var picker = new SaveFileDialog { Title = "收集箱 · 另存为新压缩包", Filter = "ZIP 压缩包|*.zip", DefaultExt = "zip", FileName = "Orbit-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".zip", OverwritePrompt = false })
+                using (var picker = new SaveFileDialog { Title = "收集箱 · 另存为新压缩包", Filter = "ZIP 压缩包|*.zip", DefaultExt = "zip", FileName = "Threadvia-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".zip", OverwritePrompt = false })
                 {
                     if (picker.ShowDialog(this) != DialogResult.OK) { Send("{\"event\":\"cancel\"}"); return; }
                     msg["output"] = picker.FileName;
@@ -290,7 +296,7 @@ sealed class OrbitWindow : Form
             }
             if (op == "ready") Send(codec.Serialize(new { @event = "hotkey", ok = registered }));
             await queue.WaitAsync();
-            try { Send(await Task.Run(() => OrbitData.Handle(raw))); }
+            try { Send(await Task.Run(() => ThreadviaData.Handle(raw))); }
             finally { queue.Release(); }
         }
         catch (Exception ex) { Send(codec.Serialize(new { @event = "error", message = ex.GetBaseException().Message })); }

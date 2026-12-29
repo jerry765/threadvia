@@ -9,7 +9,7 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Xml;
 
-public static class OrbitData {
+public static class ThreadviaData {
     class Asset {
         public string path,name,ext,source;
         public long time,size;
@@ -26,7 +26,7 @@ public static class OrbitData {
     class Library {
         public List<Topic> topics=new List<Topic>();
         public List<Asset> files=new List<Asset>();
-        public Dictionary<string,OrbitThread> messages=new Dictionary<string,OrbitThread>();
+        public Dictionary<string,ThreadviaThread> messages=new Dictionary<string,ThreadviaThread>();
         public Dictionary<string,int> paths=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
         public Dictionary<int,string> textcache=new Dictionary<int,string>();
     }
@@ -90,8 +90,8 @@ public static class OrbitData {
     }
     static Library Build(){
         var l=new Library();
-        foreach(var th in OrbitHistory.Read()){
-            if(th.messages==null)th.messages=new List<OrbitMsg>();
+        foreach(var th in ThreadviaHistory.Read()){
+            if(th.messages==null)th.messages=new List<ThreadviaMsg>();
             string cwd=(th.cwd??"").Replace('/','\\');
             if(cwd.StartsWith(@"\\?\"))cwd=cwd.Substring(4);
             cwd=cwd.TrimEnd('\\');
