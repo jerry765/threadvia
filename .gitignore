@@ -1,0 +1,15 @@
+/sdk/
+/dist/
+/bin/
+/obj/
+.vs/
+test-profile/
+test-error.txt
+*.user
+*.pdb
+*.exe
+*.dll
+*.nupkg
+*.sqlite*
+*.jsonl
+Thumbs.db
